@@ -1,0 +1,1454 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Học tập Requirements Engineering — Sơ đồ cây & Flashcards</title>
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --surface: #ffffff;
+    --surface-alt: #f8fafc;
+    --text: #1e293b;
+    --text-muted: #64748b;
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --primary-light: #eff6ff;
+    --accent: #0f766e;
+    --accent-light: #f0fdfa;
+    --border: #e2e8f0;
+    --shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+    --radius: 12px;
+    --success: #16a34a;
+    --warning: #d97706;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    background-color: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Header & Nav */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 24px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+  }
+
+  .header-inner {
+    max-width: 1240px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .brand h1 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .brand p {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+  }
+
+  .tabs {
+    display: flex;
+    gap: 8px;
+    background: var(--bg);
+    padding: 4px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+  }
+
+  .tab-btn {
+    border: none;
+    background: transparent;
+    padding: 8px 16px;
+    border-radius: 7px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .tab-btn:hover {
+    color: var(--text);
+  }
+
+  .tab-btn.active {
+    background: var(--surface);
+    color: var(--primary);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  }
+
+  /* Main container */
+  main {
+    max-width: 1240px;
+    width: 100%;
+    margin: 24px auto;
+    padding: 0 20px;
+    flex: 1;
+  }
+
+  .view-section {
+    display: none;
+  }
+
+  .view-section.active {
+    display: block;
+    animation: fadeIn 0.25s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ==================== TREE VIEW ==================== */
+  .tree-layout {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+
+  @media (max-width: 900px) {
+    .tree-layout {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+
+  .panel-header {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-alt);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .panel-title {
+    font-weight: 700;
+    font-size: 0.98rem;
+  }
+
+  .tree-controls {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .btn-sm {
+    padding: 5px 10px;
+    font-size: 0.8rem;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+    font-weight: 500;
+    transition: 0.15s;
+  }
+
+  .btn-sm:hover {
+    background: var(--primary-light);
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+
+  .search-box {
+    width: 100%;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  .search-box input {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 0.9rem;
+    outline: none;
+  }
+
+  .search-box input:focus {
+    border-color: var(--primary);
+  }
+
+  .tree-container {
+    padding: 16px 18px;
+    max-height: 72vh;
+    overflow-y: auto;
+  }
+
+  /* Pure CSS / HTML Tree styling */
+  ul.tree, ul.tree ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  ul.tree ul {
+    margin-left: 18px;
+    padding-left: 14px;
+    border-left: 2px solid #cbd5e1;
+  }
+
+  ul.tree li {
+    position: relative;
+    margin: 6px 0;
+  }
+
+  ul.tree ul li::before {
+    content: "";
+    position: absolute;
+    top: 15px;
+    left: -14px;
+    width: 12px;
+    height: 2px;
+    background: #cbd5e1;
+  }
+
+  .tree-node {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 11px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    border: 1px solid transparent;
+    font-size: 0.92rem;
+  }
+
+  .tree-node:hover {
+    background: var(--primary-light);
+  }
+
+  .tree-node.selected {
+    background: var(--primary-light);
+    border-color: var(--primary);
+    color: var(--primary-hover);
+    font-weight: 600;
+  }
+
+  .tree-node.root-node {
+    background: var(--primary);
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.96rem;
+  }
+
+  .tree-node.root-node:hover {
+    background: var(--primary-hover);
+  }
+
+  .toggle-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 4px;
+    background: rgba(100, 116, 139, 0.12);
+    font-size: 0.72rem;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .root-node .toggle-icon {
+    background: rgba(255, 255, 255, 0.25);
+    color: #fff;
+  }
+
+  .node-badge {
+    font-size: 0.72rem;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    color: #475569;
+    font-weight: 600;
+  }
+
+  .collapsed > ul {
+    display: none;
+  }
+
+  /* Detail reader panel */
+  .detail-panel {
+    position: sticky;
+    top: 88px;
+  }
+
+  .detail-body {
+    padding: 20px;
+    max-height: 74vh;
+    overflow-y: auto;
+  }
+
+  .detail-tag {
+    display: inline-block;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--accent);
+    background: var(--accent-light);
+    padding: 3px 10px;
+    border-radius: 999px;
+    margin-bottom: 8px;
+  }
+
+  .detail-body h2 {
+    font-size: 1.2rem;
+    margin-bottom: 12px;
+    color: var(--text);
+  }
+
+  .detail-body p {
+    margin-bottom: 10px;
+    font-size: 0.94rem;
+  }
+
+  .detail-body ul {
+    padding-left: 20px;
+    margin-bottom: 12px;
+  }
+
+  .detail-body li {
+    margin-bottom: 6px;
+    font-size: 0.93rem;
+  }
+
+  .highlight-box {
+    background: var(--surface-alt);
+    border-left: 4px solid var(--primary);
+    padding: 10px 14px;
+    border-radius: 0 8px 8px 0;
+    margin: 12px 0;
+    font-size: 0.9rem;
+  }
+
+  /* ==================== FLASHCARD VIEW ==================== */
+  .fc-toolbar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    margin-bottom: 20px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: var(--shadow);
+  }
+
+  .fc-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+
+  select {
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    font-size: 0.9rem;
+    color: var(--text);
+    outline: none;
+    cursor: pointer;
+  }
+
+  .fc-stats {
+    display: flex;
+    gap: 14px;
+    font-size: 0.88rem;
+    font-weight: 600;
+  }
+
+  .stat-pill {
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+  }
+
+  .stat-pill.mastered {
+    color: var(--success);
+    background: #f0fdf4;
+    border-color: #bbf7d0;
+  }
+
+  /* 3D Flashcard */
+  .fc-stage {
+    max-width: 760px;
+    margin: 0 auto;
+  }
+
+  .progress-bar-wrap {
+    width: 100%;
+    height: 8px;
+    background: #e2e8f0;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 18px;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    background: var(--primary);
+    width: 0%;
+    transition: width 0.3s ease;
+  }
+
+  .card-scene {
+    perspective: 1200px;
+    height: 360px;
+    cursor: pointer;
+    margin-bottom: 20px;
+  }
+
+  .card-inner {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    transform-style: preserve-3d;
+  }
+
+  .card-inner.is-flipped {
+    transform: rotateY(180deg);
+  }
+
+  .card-face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+    padding: 28px 32px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .card-face.back {
+    transform: rotateY(180deg);
+    background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+    border-color: #bfdbfe;
+  }
+
+  .card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  .card-chapter-badge {
+    background: var(--primary-light);
+    color: var(--primary);
+    padding: 3px 10px;
+    border-radius: 999px;
+  }
+
+  .card-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    overflow-y: auto;
+    padding: 12px 4px;
+  }
+
+  .card-front-text {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .card-back-text {
+    font-size: 1.02rem;
+    color: var(--text);
+    text-align: left;
+    width: 100%;
+  }
+
+  .card-back-text ul {
+    padding-left: 20px;
+    margin-top: 6px;
+  }
+
+  .card-back-text li {
+    margin-bottom: 5px;
+  }
+
+  .card-hint {
+    text-align: center;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+
+  .fc-controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .btn {
+    padding: 10px 18px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 0.92rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .btn:hover {
+    background: var(--surface-alt);
+    border-color: #cbd5e1;
+  }
+
+  .btn-primary {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
+
+  .btn-primary:hover {
+    background: var(--primary-hover);
+  }
+
+  .btn-success {
+    background: #f0fdf4;
+    color: var(--success);
+    border-color: #86efac;
+  }
+
+  .btn-success:hover {
+    background: #dcfce7;
+  }
+
+  .btn-warn {
+    background: #fffbeb;
+    color: var(--warning);
+    border-color: #fde68a;
+  }
+
+  /* ==================== GLOSSARY & QUIZ VIEW ==================== */
+  .glossary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 14px;
+  }
+
+  .term-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+  }
+
+  .term-card h3 {
+    font-size: 1rem;
+    color: var(--primary);
+    margin-bottom: 4px;
+  }
+
+  .term-card p {
+    font-size: 0.88rem;
+    color: var(--text);
+  }
+
+  footer {
+    text-align: center;
+    padding: 18px;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    margin-top: 32px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <h1>Requirements Engineering — Tự học tương tác</h1>
+      <p>Hệ thống hóa SWEBOK v4.0 &amp; ISO/IEC/IEEE 29148:2018 (Sơ đồ cây • Flashcards • Thuật ngữ)</p>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="tree-view">🌳 Sơ đồ cây kiến thức</button>
+      <button class="tab-btn" data-tab="flashcard-view">🗂️ Flashcards ôn tập</button>
+      <button class="tab-btn" data-tab="glossary-view">📖 Từ điển thuật ngữ</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- ==================== TAB 1: TREE VIEW ==================== -->
+  <section id="tree-view" class="view-section active">
+    <div class="tree-layout">
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">Cấu trúc cây toàn bộ môn học (Nhấn nhánh để xem chi tiết)</span>
+          <div class="tree-controls">
+            <button class="btn-sm" id="expand-all-btn">Mở rộng tất cả</button>
+            <button class="btn-sm" id="collapse-all-btn">Thu gọn</button>
+          </div>
+        </div>
+        <div class="search-box">
+          <input type="text" id="tree-search" placeholder="Tìm nhanh nhánh kiến thức (ví dụ: Planguage, MoSCoW, Fagan, RTM, ConOps...)">
+        </div>
+        <div class="tree-container" id="tree-root"></div>
+      </div>
+
+      <div class="panel detail-panel">
+        <div class="panel-header">
+          <span class="panel-title">Nội dung chi tiết nhánh đang chọn</span>
+        </div>
+        <div class="detail-body" id="detail-content">
+          <span class="detail-tag">Hướng dẫn học</span>
+          <h2>Bản đồ tổng thể Requirements Engineering</h2>
+          <p>Nhấn vào bất kỳ nút nào trên <strong>Sơ đồ cây</strong> bên trái để xem lý thuyết cốt lõi, bảng so sánh, quy tắc chuẩn ISO 29148 và ví dụ thực tế.</p>
+          <div class="highlight-box">
+            <strong>Luồng tương tác 5 hoạt động cốt lõi (lặp đi lặp lại):</strong><br>
+            Nhu cầu Stakeholder → <strong>1. Thu thập</strong> → <strong>2. Phân tích</strong> → <strong>3. Đặc tả</strong> → <strong>4. Kiểm chứng</strong> → Yêu cầu xác nhận.<br>
+            <em>(Hoạt động <strong>5. Quản lý yêu cầu</strong> bao trùm xuyên suốt toàn bộ vòng đời).</em>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 2: FLASHCARD VIEW ==================== -->
+  <section id="flashcard-view" class="view-section">
+    <div class="fc-toolbar">
+      <div class="fc-filters">
+        <label for="chapter-filter" style="font-weight:600; font-size:0.9rem;">Chủ đề:</label>
+        <select id="chapter-filter">
+          <option value="ALL">Tất cả các chương (42 thẻ)</option>
+          <option value="C0">Chương 0: Bản đồ tổng thể &amp; Vai trò</option>
+          <option value="C1">Chương 1: Nền tảng &amp; Phân loại (ISO 25010, Planguage)</option>
+          <option value="C2">Chương 2: Stakeholder &amp; Phạm vi (TELOS)</option>
+          <option value="C3">Chương 3: Thu thập yêu cầu (Elicitation)</option>
+          <option value="C4">Chương 4: Phân tích &amp; Ưu tiên hóa (MoSCoW, Kano)</option>
+          <option value="C5">Chương 5: Đặc tả (SRS, Use Case, User Story)</option>
+          <option value="C6">Chương 6: Kiểm chứng (Validation &amp; Fagan Inspection)</option>
+          <option value="C7">Chương 7: Quản lý &amp; Truy vết 4 chiều (RTM, CCB)</option>
+          <option value="C8">Chương 8: RE hiện đại (Agile, AI/ML, Misuse Case)</option>
+        </select>
+
+        <select id="mode-filter">
+          <option value="ALL">Tất cả thẻ trong bộ lọc</option>
+          <option value="UNMASTERED">Chỉ thẻ chưa thuộc</option>
+        </select>
+
+        <button class="btn-sm" id="shuffle-btn">🔀 Trộn ngẫu nhiên</button>
+        <button class="btn-sm" id="reset-progress-btn">↺ Xóa tiến độ</button>
+      </div>
+
+      <div class="fc-stats">
+        <span class="stat-pill" id="card-counter">Thẻ 1 / 42</span>
+        <span class="stat-pill mastered" id="mastered-counter">Đã thuộc: 0</span>
+      </div>
+    </div>
+
+    <div class="fc-stage">
+      <div class="progress-bar-wrap">
+        <div class="progress-bar-fill" id="fc-progress-bar"></div>
+      </div>
+
+      <div class="card-scene" id="card-scene" title="Nhấn vào thẻ hoặc bấm phím Space để lật">
+        <div class="card-inner" id="card-inner">
+          <div class="card-face front">
+            <div class="card-top">
+              <span class="card-chapter-badge" id="fc-chapter">Chương 0</span>
+              <span id="fc-status-badge">Chưa đánh dấu</span>
+            </div>
+            <div class="card-content">
+              <div class="card-front-text" id="fc-front">Câu hỏi / Khái niệm</div>
+            </div>
+            <div class="card-hint">Nhấn vào thẻ (hoặc phím Space) để xem đáp án</div>
+          </div>
+
+          <div class="card-face back">
+            <div class="card-top">
+              <span class="card-chapter-badge" id="fc-chapter-back">Đáp án chi tiết</span>
+              <span>Mặt sau</span>
+            </div>
+            <div class="card-content">
+              <div class="card-back-text" id="fc-back">Nội dung giải thích</div>
+            </div>
+            <div class="card-hint">Phím mũi tên ← / → để chuyển thẻ • Enter để đánh dấu Đã thuộc</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="fc-controls">
+        <button class="btn" id="prev-btn">← Thẻ trước</button>
+        <button class="btn btn-primary" id="flip-btn">🔄 Lật thẻ (Space)</button>
+        <button class="btn btn-warn" id="unmaster-btn">Cần ôn lại</button>
+        <button class="btn btn-success" id="master-btn">✓ Đã thuộc (Enter)</button>
+        <button class="btn" id="next-btn">Thẻ tiếp →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 3: GLOSSARY VIEW ==================== -->
+  <section id="glossary-view" class="view-section">
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Bảng thuật ngữ Anh – Việt cốt lõi (24 thuật ngữ)</span>
+        <input type="text" id="glossary-search" placeholder="Lọc thuật ngữ tiếng Anh hoặc tiếng Việt..." style="padding:6px 12px; border:1px solid var(--border); border-radius:8px; width:280px;">
+      </div>
+      <div style="padding:18px;">
+        <div class="glossary-grid" id="glossary-grid"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Tài liệu tự học môn Thu thập và Phân tích yêu cầu (Requirements Engineering) • Chạy offline hoàn toàn bằng HTML/CSS/JS thuần.
+</footer>
+
+<script>
+// ==================== DATA: KNOWLEDGE TREE ====================
+const treeData = {
+  id: "root",
+  title: "Requirements Engineering (SWEBOK v4.0 & ISO 29148)",
+  tag: "Tổng quan",
+  detail: `
+    <p><strong>Ý tưởng cốt lõi:</strong> Trước khi viết một dòng code, đội phát triển phải xác định hệ thống cần làm gì (What) và đạt chất lượng tốt đến mức nào.</p>
+    <ul>
+      <li><strong>5 hoạt động chính (chạy lặp):</strong> Thu thập → Phân tích → Đặc tả → Kiểm chứng, dưới sự bao trùm của Quản lý yêu cầu.</li>
+      <li><strong>Mô hình chữ V (V-Model):</strong> Yêu cầu người dùng ↔ Kiểm thử chấp nhận (UAT); Yêu cầu hệ thống ↔ Kiểm thử hệ thống (System Test).</li>
+      <li><strong>Các vai trò:</strong> BA/RE, Product Owner, Project Manager, Developer/Tester/Architect, Sponsor, End-user.</li>
+    </ul>
+  `,
+  children: [
+    {
+      id: "c0",
+      title: "0. Bản đồ tổng thể & Deliverables",
+      tag: "Chương 0",
+      detail: `
+        <p>Mỗi hoạt động RE phải tạo ra sản phẩm đầu ra (Deliverable) cụ thể để xác định tiêu chí hoàn thành:</p>
+        <ul>
+          <li><strong>Thu thập:</strong> Biên bản phỏng vấn, kết quả khảo sát, danh sách yêu cầu thô (Raw requirements), bảng thuật ngữ sơ bộ.</li>
+          <li><strong>Phân tích:</strong> Yêu cầu đã phân loại &amp; ưu tiên, các mô hình (Use case, BPMN, DFD, ERD), danh sách xung đột &amp; giải pháp, báo cáo khả thi.</li>
+          <li><strong>Đặc tả:</strong> Tài liệu SRS, đặc tả Use case, Product Backlog (User story + Acceptance criteria), Từ điển dữ liệu (Data Dictionary).</li>
+          <li><strong>Kiểm chứng:</strong> Biên bản rà soát (Inspection report), danh sách lỗi, Prototype đã duyệt, bộ Test case nháp.</li>
+          <li><strong>Quản lý:</strong> Đường cơ sở (Baseline), sổ đăng ký thay đổi (Change log), Ma trận truy vết (RTM).</li>
+        </ul>
+      `,
+      children: [
+        {
+          id: "c0-roles",
+          title: "Vai trò & Vòng đời phần mềm",
+          tag: "Chương 0.2 - 0.3",
+          detail: `
+            <ul>
+              <li><strong>BA / Requirements Engineer:</strong> Cầu nối nghiệp vụ và kỹ thuật, dẫn dắt thu thập, phân tích, đặc tả.</li>
+              <li><strong>Product Owner (Scrum):</strong> Sở hữu Product Backlog, tối đa hóa giá trị và quyết định thứ tự ưu tiên.</li>
+              <li><strong>Developer / Tester / Architect:</strong> Phải tham gia review đặc tả để phát hiện điểm bất khả thi hoặc không kiểm thử được.</li>
+              <li><strong>Waterfall vs. Agile:</strong> Waterfall chốt SRS ký duyệt từ đầu; Agile làm rõ dần qua Product Backlog theo từng Sprint.</li>
+            </ul>
+          `
+        }
+      ]
+    },
+    {
+      id: "c1",
+      title: "1. Nền tảng (Fundamentals)",
+      tag: "Chương 1",
+      detail: `
+        <p><strong>Yêu cầu (Requirement):</strong> Thuộc tính hệ thống phải có hoặc ràng buộc đặt lên hệ thống để giải quyết vấn đề thực tế của stakeholder hoặc đáp ứng tiêu chuẩn/hợp đồng.</p>
+        <div class="highlight-box"><strong>Quy tắc vàng:</strong> Yêu cầu mô tả <strong>CÁI GÌ (What)</strong> hệ thống phải làm, không quy định <strong>LÀM THẾ NÀO (How)</strong> để tránh bó hẹp thiết kế.</div>
+      `,
+      children: [
+        {
+          id: "c1-type",
+          title: "Phân loại yêu cầu (3 mức & 4 bản chất)",
+          tag: "Chương 1.2",
+          detail: `
+            <p><strong>Theo mức độ trừu tượng:</strong></p>
+            <ul>
+              <li><strong>Business requirement:</strong> Mục tiêu kinh doanh cấp tổ chức (VD: Giảm 50% thời gian đăng ký học phần).</li>
+              <li><strong>User requirement:</strong> Việc người dùng làm được với hệ thống (VD: Sinh viên đăng ký học phần trực tuyến).</li>
+              <li><strong>System/Software requirement:</strong> Chi tiết xử lý của hệ thống (VD: Từ chối đăng ký nếu trùng lịch).</li>
+            </ul>
+            <p><strong>Theo bản chất:</strong> Functional (FR), Non-functional (NFR/QoS), Constraint (Ràng buộc), Interface requirement.</p>
+          `
+        },
+        {
+          id: "c1-confuse",
+          title: "Phân biệt: Goal, Business Rule, Assumption, Constraint",
+          tag: "Chương 1.5",
+          detail: `
+            <ul>
+              <li><strong>Business Rule (Quy tắc nghiệp vụ):</strong> Chính sách tổ chức, tồn tại độc lập với phần mềm (VD: Tối đa 25 tín chỉ/kỳ) → sinh ra các yêu cầu chức năng.</li>
+              <li><strong>Assumption (Giả định):</strong> Điều tin là đúng nhưng chưa chắc chắn (VD: Trường có sẵn API ngân hàng) → phải ghi lại để quản lý rủi ro.</li>
+              <li><strong>Constraint (Ràng buộc):</strong> Giới hạn bắt buộc (VD: Phải dùng SQL Server của trường).</li>
+              <li><strong>ConOps vs. SRS:</strong> ConOps mô tả vận hành dưới góc nhìn tổ chức/người dùng; SRS đặc tả kỹ thuật cho phần mềm.</li>
+            </ul>
+          `
+        },
+        {
+          id: "c1-nfr",
+          title: "ISO/IEC 25010 & Kỹ thuật Planguage",
+          tag: "Chương 1.7",
+          detail: `
+            <p><strong>8 nhóm chất lượng ISO 25010:</strong> Functional suitability, Performance efficiency, Compatibility, Usability, Reliability, Security, Maintainability, Portability.</p>
+            <div class="highlight-box">
+              <strong>Kỹ thuật Planguage (Tom Gilb) định lượng NFR bằng 6 nhãn:</strong><br>
+              <strong>Tag</strong> (Mã) • <strong>Scale</strong> (Thang đo) • <strong>Meter</strong> (Cách đo) • <strong>Must</strong> (Tối thiểu bắt buộc) • <strong>Plan</strong> (Mục tiêu kỳ vọng) • <strong>Wish</strong> (Mức lý tưởng).
+            </div>
+          `
+        }
+      ]
+    },
+    {
+      id: "c2",
+      title: "2. Stakeholder & Phạm vi (Scope)",
+      tag: "Chương 2",
+      detail: `
+        <p>Xác định stakeholder là bước đầu tiên của thu thập. Bỏ sót một nhóm stakeholder đồng nghĩa bỏ sót một nhóm yêu cầu quan trọng.</p>
+        <ul>
+          <li><strong>3 nhóm chính:</strong> Interactor (người dùng trực tiếp), Indirect stakeholder (gián tiếp), Domain stakeholder (nguồn quy chế/luật).</li>
+          <li><strong>Onion Model (Mô hình củ hành):</strong> Hệ thống → Người dùng trực tiếp → Người hưởng lợi/Quản lý → Đối tác, Cơ quan quản lý, Môi trường.</li>
+        </ul>
+      `,
+      children: [
+        {
+          id: "c2-grid",
+          title: "Lưới Quyền lực – Quan tâm & Snowballing",
+          tag: "Chương 2.2 - 2.3",
+          detail: `
+            <ul>
+              <li><strong>Quyền lực cao – Quan tâm cao:</strong> Quản lý chặt (Manage closely).</li>
+              <li><strong>Quyền lực cao – Quan tâm thấp:</strong> Giữ hài lòng (Keep satisfied).</li>
+              <li><strong>Quyền lực thấp – Quan tâm cao:</strong> Thông tin đầy đủ (Keep informed).</li>
+              <li><strong>Quyền lực thấp – Quan tâm thấp:</strong> Theo dõi (Monitor).</li>
+              <li><strong>Snowballing:</strong> Hỏi từng người được phỏng vấn xem còn ai liên quan nên gặp tiếp; tìm cả stakeholder tiêu cực.</li>
+              <li><strong>Stakeholder vs. Actor vs. Persona:</strong> Stakeholder là mọi bên liên quan; Actor là vai trò tương tác trực tiếp trong Use Case; Persona là nhân vật hư cấu đại diện nhóm người dùng để thiết kế UX.</li>
+            </ul>
+          `
+        },
+        {
+          id: "c2-telos",
+          title: "Vision Statement, In/Out-of-Scope & TELOS",
+          tag: "Chương 2.4",
+          detail: `
+            <p>Luôn ghi rõ danh sách <strong>In-scope</strong> và <strong>Out-of-scope</strong> để chống phình phạm vi (Scope creep).</p>
+            <p><strong>5 chiều nghiên cứu khả thi TELOS:</strong></p>
+            <ul>
+              <li><strong>T</strong>echnical (Kỹ thuật) • <strong>E</strong>conomic (Kinh tế: ROI, TCO) • <strong>L</strong>egal (Pháp lý) • <strong>O</strong>perational (Vận hành) • <strong>S</strong>cheduling (Tiến độ).</li>
+            </ul>
+          `
+        }
+      ]
+    },
+    {
+      id: "c3",
+      title: "3. Thu thập yêu cầu (Elicitation)",
+      tag: "Chương 3",
+      detail: `
+        <p>Khai thác yêu cầu từ stakeholder, tài liệu, hệ thống cũ. Khó khăn lớn nhất là <strong>tri thức ngầm (tacit knowledge)</strong>, yêu cầu mâu thuẫn và biến động theo thời gian (volatility).</p>
+        <div class="highlight-box"><strong>Nguyên tắc Triangulation (Đối chiếu chéo):</strong> Dùng ít nhất 2 kỹ thuật độc lập cho cùng một mảng nghiệp vụ để kiểm chứng chéo thông tin.</div>
+      `,
+      children: [
+        {
+          id: "c3-tech",
+          title: "8 kỹ thuật thu thập cốt lõi",
+          tag: "Chương 3.1 - 3.2",
+          detail: `
+            <ul>
+              <li><strong>Phỏng vấn (Interview):</strong> Bán cấu trúc phổ biến nhất (5W1H, probing, câu hỏi giả định, 5 Whys). Gửi biên bản xác nhận trong 24h.</li>
+              <li><strong>Khảo sát (Survey):</strong> Cho số đông phân tán, câu hỏi ngắn dưới 10 phút, thang Likert 1-5, chạy thử (pilot) 3-5 người.</li>
+              <li><strong>Quan sát / Ethnography / Shadowing:</strong> Phát hiện tri thức ngầm và đường tắt thực tế của người dùng.</li>
+              <li><strong>Hội thảo JAD:</strong> Họp đa bên có Facilitator trung lập và Scribe ghi chép để chốt nhanh xung đột.</li>
+              <li><strong>Brainstorming / Brainwriting:</strong> Hoãn phê bình, gom nhóm bằng Affinity Diagram và bỏ phiếu.</li>
+              <li><strong>Phân tích tài liệu & Hệ thống cũ:</strong> Rà quy chế, biểu mẫu, CSDL cũ.</li>
+              <li><strong>Prototyping:</strong> Low-fi (wireframe giấy) / High-fi (Figma); Throwaway (bỏ đi) / Evolutionary (phát triển tiếp).</li>
+              <li><strong>GORE (KAOS / i*):</strong> Phân rã từ mục tiêu lớn thành mục tiêu con và gán cho tác nhân.</li>
+            </ul>
+          `
+        }
+      ]
+    },
+    {
+      id: "c4",
+      title: "4. Phân tích yêu cầu (Analysis)",
+      tag: "Chương 4",
+      detail: `
+        <p>Làm sạch tập yêu cầu thô: phân loại, loại bỏ trùng lặp/mơ hồ, mô hình hóa, ưu tiên hóa, đánh giá kinh tế QoS và giải quyết xung đột.</p>
+      `,
+      children: [
+        {
+          id: "c4-model",
+          title: "7 mô hình phân tích yêu cầu",
+          tag: "Chương 4.1",
+          detail: `
+            <ul>
+              <li><strong>Context Diagram:</strong> Xác định ranh giới hệ thống và các tác nhân ngoài.</li>
+              <li><strong>Use Case Diagram:</strong> Chức năng nhìn từ vai trò người dùng.</li>
+              <li><strong>Activity Diagram / BPMN:</strong> Luồng quy trình nghiệp vụ tuần tự/song song.</li>
+              <li><strong>DFD:</strong> Luồng dịch chuyển và biến đổi dữ liệu.</li>
+              <li><strong>ERD / Domain Class Diagram:</strong> Thực thể, thuộc tính và quan hệ dữ liệu.</li>
+              <li><strong>State Machine Diagram:</strong> Vòng đời chuyển trạng thái của đối tượng (Đơn hàng, Lớp học).</li>
+              <li><strong>Sequence Diagram:</strong> Thứ tự trao đổi thông điệp theo thời gian.</li>
+            </ul>
+          `
+        },
+        {
+          id: "c4-prio",
+          title: "4 kỹ thuật ưu tiên hóa & Đàm phán Win-Win",
+          tag: "Chương 4.2 - 4.3",
+          detail: `
+            <ul>
+              <li><strong>MoSCoW:</strong> Must have, Should have, Could have, Won't have (hợp với Timeboxing/Sprint).</li>
+              <li><strong>Mô hình Kano:</strong> Basic (hiển nhiên), Performance (tuyến tính), Delighter (bất ngờ thích thú).</li>
+              <li><strong>100 điểm (Cumulative Voting):</strong> Chia 100 điểm để ép stakeholder đánh đổi thực sự.</li>
+              <li><strong>Trọng số tương đối (Wiegers):</strong> (Giá trị + Mức phạt) / (Chi phí + Rủi ro).</li>
+              <li><strong>EasyWinWin:</strong> Tìm Win conditions → phát hiện Issues → đề xuất Options → chốt Agreements.</li>
+            </ul>
+          `
+        }
+      ]
+    },
+    {
+      id: "c5",
+      title: "5. Đặc tả yêu cầu (Specification)",
+      tag: "Chương 5",
+      detail: `
+        <p>Ghi lại yêu cầu thành thỏa thuận chuẩn hóa để cả BA, Dev, Tester và Khách hàng hiểu thống nhất một nghĩa.</p>
+        <div class="highlight-box">
+          <strong>Mẫu câu chuẩn ISO 29148:</strong> [Điều kiện] + [Chủ thể] + <strong>shall/phải</strong> + [Hành động] + [Đối tượng] + [Ràng buộc đo được].<br>
+          <em>Từ khóa mức độ:</em> <strong>shall</strong> (bắt buộc), <strong>should</strong> (nên), <strong>may</strong> (có thể), <strong>will</strong> (sự kiện tương lai).
+        </div>
+      `,
+      children: [
+        {
+          id: "c5-uc",
+          title: "Đặc tả Use Case & Quan hệ Include / Extend",
+          tag: "Chương 5.2",
+          detail: `
+            <ul>
+              <li><strong>Thành phần:</strong> ID &amp; Tên, Actor chính/phụ, Precondition, Postcondition, Basic Flow, Alternative Flow, Exception Flow.</li>
+              <li><strong>&lt;&lt;include&gt;&gt;:</strong> Bắt buộc gọi lại use case con dùng chung.</li>
+              <li><strong>&lt;&lt;extend&gt;&gt;:</strong> Mở rộng hành vi tại extension point khi thỏa điều kiện cụ thể.</li>
+              <li><strong>Generalization:</strong> Kế thừa và chuyên biệt hóa use case.</li>
+            </ul>
+          `
+        },
+        {
+          id: "c5-srs",
+          title: "User Story (INVEST), Data Dictionary & Cấu trúc SRS",
+          tag: "Chương 5.3 - 5.4",
+          detail: `
+            <ul>
+              <li><strong>INVEST:</strong> Independent, Negotiable, Valuable, Estimable, Small, Testable.</li>
+              <li><strong>Acceptance Criteria:</strong> Viết theo chuẩn <em>Given – When – Then</em>.</li>
+              <li><strong>User Story Mapping:</strong> Trục ngang là hành trình người dùng; trục dọc là độ ưu tiên cắt thành các bản phát hành (MVP).</li>
+              <li><strong>Data Dictionary:</strong> Đặc tả tên trường, kiểu dữ liệu, độ dài, ràng buộc toàn vẹn, ví dụ hợp lệ.</li>
+              <li><strong>4 phần chính của SRS (ISO 29148):</strong> (1) Giới thiệu, (2) Mô tả tổng quan, (3) Yêu cầu cụ thể, (4) Phụ lục (mô hình, từ điển dữ liệu, RTM).</li>
+            </ul>
+          `
+        }
+      ]
+    },
+    {
+      id: "c6",
+      title: "6. Kiểm chứng yêu cầu (Validation)",
+      tag: "Chương 6",
+      detail: `
+        <p><strong>Validation vs. Verification:</strong></p>
+        <ul>
+          <li><strong>Validation:</strong> Xây đúng thứ khách hàng cần (Building the <em>right product</em>).</li>
+          <li><strong>Verification:</strong> Xây đúng theo đặc tả kỹ thuật (Building the <em>product right</em>).</li>
+        </ul>
+      `,
+      children: [
+        {
+          id: "c6-fagan",
+          title: "Tiêu chí ISO 29148 & Quy trình Fagan Inspection",
+          tag: "Chương 6.1 - 6.2",
+          detail: `
+            <p><strong>Tiêu chí từng câu yêu cầu:</strong> Necessary, Implementation-independent, Unambiguous, Complete, Singular (một câu một ý), Feasible, Verifiable, Correct, Conforming.</p>
+            <p><strong>6 bước Fagan Inspection:</strong></p>
+            <ul>
+              <li>1. <strong>Planning:</strong> Phân vai Moderator, Author, Reader, Recorder, Inspector.</li>
+              <li>2. <strong>Overview:</strong> Tác giả giới thiệu bối cảnh tài liệu.</li>
+              <li>3. <strong>Preparation:</strong> Từng người tự đọc và soi checklist.</li>
+              <li>4. <strong>Inspection Meeting:</strong> Reader đọc, Inspector nêu lỗi (chỉ tìm lỗi, không tranh luận cách sửa).</li>
+              <li>5. <strong>Rework:</strong> Tác giả chỉnh sửa lỗi.</li>
+              <li>6. <strong>Follow-up:</strong> Moderator kiểm tra lại và đóng lỗi.</li>
+            </ul>
+          `
+        }
+      ]
+    },
+    {
+      id: "c7",
+      title: "7. Quản lý yêu cầu (Management)",
+      tag: "Chương 7",
+      detail: `
+        <p>Kiểm soát thay đổi xuyên suốt vòng đời dự án thông qua Baseline, quy trình CCB và Ma trận truy vết 4 chiều.</p>
+      `,
+      children: [
+        {
+          id: "c7-rtm",
+          title: "Quy trình CCB & Truy vết 4 chiều (RTM)",
+          tag: "Chương 7.1 - 7.2",
+          detail: `
+            <p><strong>Quy trình thay đổi:</strong> Change Request (CR) → Change Log → Impact Analysis (chi phí, tiến độ, kỹ thuật) → Hội đồng CCB quyết định → Cập nhật Baseline mới.</p>
+            <p><strong>4 chiều truy vết:</strong></p>
+            <ul>
+              <li><strong>Backward-from:</strong> Từ yêu cầu truy về nguồn gốc (quy chế, biên bản).</li>
+              <li><strong>Forward-from:</strong> Từ yêu cầu truy tới thiết kế, code, test case.</li>
+              <li><strong>Backward-to:</strong> Từ code/thiết kế truy ngược về yêu cầu (phát hiện <em>Gold plating</em>).</li>
+              <li><strong>Forward-to:</strong> Từ mục tiêu kinh doanh truy tới yêu cầu (tránh sót mục tiêu).</li>
+            </ul>
+          `
+        }
+      ]
+    },
+    {
+      id: "c8",
+      title: "8. RE Hiện đại (AI/ML & An ninh)",
+      tag: "Chương 8",
+      detail: `
+        <ul>
+          <li><strong>RE cho hệ thống AI/ML:</strong> Đặc tả yêu cầu dữ liệu huấn luyện (khối lượng, độ sạch, cân bằng chống bias), ngưỡng chỉ số mô hình (Precision, Recall, F1), khả năng giải thích (Explainability - XAI) và giám sát trôi dạt dữ liệu (Data/Concept Drift).</li>
+          <li><strong>An ninh mạng (Misuse Case):</strong> Mô hình hóa kịch bản kẻ tấn công (Misuser) để dẫn xuất yêu cầu phòng vệ (Mitigation requirements).</li>
+        </ul>
+      `
+    }
+  ]
+};
+
+// ==================== DATA: FLASHCARDS ====================
+const flashcardsData = [
+  // C0
+  { ch: "C0", chName: "Chương 0: Tổng thể", q: "5 hoạt động cốt lõi của Requirements Engineering là gì và chúng quan hệ với nhau ra sao?", a: "<ul><li><strong>5 hoạt động:</strong> Thu thập (Elicitation) → Phân tích (Analysis) → Đặc tả (Specification) → Kiểm chứng (Validation), dưới sự bao trùm của Quản lý yêu cầu (Management).</li><li><strong>Quan hệ:</strong> Chạy theo vòng lặp (iterative), không chạy một chiều; phát hiện thiếu sót ở bước sau có thể quay lại thu thập bổ sung.</li></ul>" },
+  { ch: "C0", chName: "Chương 0: Tổng thể", q: "Sản phẩm đầu ra (Deliverable) điển hình của hoạt động Thu thập và Phân tích là gì?", a: "<ul><li><strong>Thu thập:</strong> Biên bản phỏng vấn, kết quả khảo sát, danh sách yêu cầu thô (Raw requirements), bảng thuật ngữ sơ bộ.</li><li><strong>Phân tích:</strong> Yêu cầu đã phân loại &amp; ưu tiên, các mô hình (Use case, BPMN, DFD, ERD), danh sách xung đột &amp; giải pháp, báo cáo khả thi.</li></ul>" },
+  { ch: "C0", chName: "Chương 0: Tổng thể", q: "Trong Mô hình chữ V (V-Model), các mức yêu cầu ánh xạ với mức kiểm thử nào?", a: "<ul><li><strong>Yêu cầu nghiệp vụ / người dùng</strong> ↔ Kiểm thử chấp nhận (Acceptance Testing / UAT).</li><li><strong>Yêu cầu hệ thống / phần mềm</strong> ↔ Kiểm thử hệ thống (System Testing).</li></ul>" },
+  { ch: "C0", chName: "Chương 0: Tổng thể", q: "Tại sao Developer, Tester và Architect bắt buộc phải tham gia review đặc tả yêu cầu?", a: "Để phát hiện sớm những yêu cầu bất khả thi về mặt kỹ thuật, kiến trúc hoặc những câu yêu cầu mơ hồ không thể viết kịch bản kiểm thử (non-verifiable)." },
+
+  // C1
+  { ch: "C1", chName: "Chương 1: Nền tảng", q: "Phân biệt Need (Nhu cầu) và Requirement (Yêu cầu)?", a: "<ul><li><strong>Need:</strong> Mong muốn ở mức cao của stakeholder, thường diễn đạt tự nhiên và mơ hồ.</li><li><strong>Requirement:</strong> Nhu cầu đã được chuyển hóa thành phát biểu rõ ràng, đơn nhất, khả thi và kiểm chứng được.</li></ul>" },
+  { ch: "C1", chName: "Chương 1: Nền tảng", q: "Quy tắc vàng phân biệt Yêu cầu và Giải pháp thiết kế là gì?", a: "Yêu cầu tập trung vào <strong>CÁI GÌ (What)</strong> hệ thống phải làm và đạt mức chất lượng nào; không quy định <strong>LÀM THẾ NÀO (How)</strong> (ví dụ: không ép dùng nút màu xanh hay thư viện cụ thể, trừ khi đó là ràng buộc bắt buộc từ khách hàng)." },
+  { ch: "C1", chName: "Chương 1: Nền tảng", q: "Phân biệt Business Rule (Quy tắc nghiệp vụ) và Functional Requirement?", a: "<ul><li><strong>Business Rule:</strong> Chính sách/quy định của tổ chức, tồn tại dù có phần mềm hay không (VD: Sinh viên không đăng ký quá 25 tín chỉ/kỳ).</li><li><strong>Functional Requirement:</strong> Hành vi phần mềm phải thực thi để tuân thủ quy tắc đó (VD: Hệ thống từ chối lưu nếu tổng tín chỉ vượt 25).</li></ul>" },
+  { ch: "C1", chName: "Chương 1: Nền tảng", q: "Phân biệt ConOps và SRS theo chuẩn ISO/IEC/IEEE 29148?", a: "<ul><li><strong>ConOps (Concept of Operations):</strong> Mô tả hệ thống dưới góc nhìn của người vận hành và tổ chức (bối cảnh sử dụng, quy trình con người).</li><li><strong>SRS:</strong> Đặc tả chi tiết các yêu cầu kỹ thuật được phân bổ cho phần mềm xây dựng.</li></ul>" },
+  { ch: "C1", chName: "Chương 1: Nền tảng", q: "Kỹ thuật Planguage (Tom Gilb) dùng 6 nhãn nào để định lượng NFR?", a: "<ul><li><strong>Tag:</strong> Mã định danh yêu cầu</li><li><strong>Scale:</strong> Thang đo (VD: giây)</li><li><strong>Meter:</strong> Cách đo / công cụ đo</li><li><strong>Must:</strong> Ngưỡng tối thiểu bắt buộc</li><li><strong>Plan:</strong> Mức mục tiêu kỳ vọng</li><li><strong>Wish:</strong> Mức lý tưởng</li></ul>" },
+  { ch: "C1", chName: "Chương 1: Nền tảng", q: "Liệt kê 8 thuộc tính chất lượng sản phẩm theo chuẩn ISO/IEC 25010?", a: "Functional suitability, Performance efficiency, Compatibility, Usability, Reliability, Security, Maintainability, Portability." },
+
+  // C2
+  { ch: "C2", chName: "Chương 2: Stakeholder", q: "3 nhóm phân loại Stakeholder chính và Mô hình củ hành (Onion Model) gồm những gì?", a: "<ul><li><strong>3 nhóm:</strong> Interactor (tương tác trực tiếp), Indirect stakeholder (gián tiếp), Domain stakeholder (nguồn quy chế/luật).</li><li><strong>Onion Model:</strong> Hệ thống → Người dùng trực tiếp → Người hưởng lợi/Quản lý → Đối tác, Cơ quan quản lý, Môi trường vận hành.</li></ul>" },
+  { ch: "C2", chName: "Chương 2: Stakeholder", q: "4 chiến lược quản lý trong Lưới Quyền lực – Quan tâm (Power/Interest Grid) là gì?", a: "<ul><li><strong>Quyền lực cao – Quan tâm cao:</strong> Manage closely (Quản lý chặt).</li><li><strong>Quyền lực cao – Quan tâm thấp:</strong> Keep satisfied (Giữ hài lòng).</li><li><strong>Quyền lực thấp – Quan tâm cao:</strong> Keep informed (Thông tin đầy đủ).</li><li><strong>Quyền lực thấp – Quan tâm thấp:</strong> Monitor (Theo dõi).</li></ul>" },
+  { ch: "C2", chName: "Chương 2: Stakeholder", q: "Phân biệt Stakeholder, Actor và Persona?", a: "<ul><li><strong>Stakeholder:</strong> Bất kỳ cá nhân/tổ chức nào có lợi ích hoặc bị ảnh hưởng bởi dự án.</li><li><strong>Actor:</strong> Vai trò bên ngoài tương tác trực tiếp với hệ thống trong Use Case (gồm cả hệ thống ngoài).</li><li><strong>Persona:</strong> Hồ sơ nhân vật hư cấu đại diện một nhóm người dùng để thiết kế UX và viết User Story.</li></ul>" },
+  { ch: "C2", chName: "Chương 2: Stakeholder", q: "5 chiều đánh giá tính khả thi TELOS gồm những gì?", a: "<ul><li><strong>T</strong>echnical (Kỹ thuật)</li><li><strong>E</strong>conomic (Kinh tế: chi phí, ROI)</li><li><strong>L</strong>egal (Pháp lý, bản quyền, bảo vệ dữ liệu)</li><li><strong>O</strong>perational (Vận hành, mức độ sẵn sàng của người dùng)</li><li><strong>S</strong>cheduling (Tiến độ thời gian)</li></ul>" },
+
+  // C3
+  { ch: "C3", chName: "Chương 3: Thu thập", q: "Tri thức ngầm (Tacit knowledge) là gì và kỹ thuật nào hiệu quả nhất để khai thác nó?", a: "<strong>Tacit knowledge</strong> là kinh nghiệm, thói quen làm việc thành thạo của người dùng nhưng rất khó diễn đạt thành lời. Kỹ thuật hiệu quả nhất để khai thác là <strong>Quan sát thực tế (Observation / Ethnography / Shadowing)</strong>." },
+  { ch: "C3", chName: "Chương 3: Thu thập", q: "Nguyên tắc đối chiếu chéo (Triangulation) trong thu thập yêu cầu là gì?", a: "Sử dụng ít nhất <strong>hai kỹ thuật thu thập độc lập</strong> (ví dụ: Phân tích tài liệu + Phỏng vấn + Quan sát) cho cùng một phân hệ nghiệp vụ để kiểm chứng chéo, tránh sai lệch từ một nguồn duy nhất." },
+  { ch: "C3", chName: "Chương 3: Thu thập", q: "Hội thảo JAD (Joint Application Development) cần những vai trò chủ chốt nào?", a: "<ul><li><strong>Facilitator:</strong> Người điều phối trung lập, giữ cuộc họp đúng trọng tâm và ngăn người chức cao áp đảo.</li><li><strong>Scribe:</strong> Thư ký ghi chép các quyết định và vấn đề tồn đọng.</li><li><strong>Sponsor, Đại diện nghiệp vụ và Đại diện kỹ thuật.</strong></li></ul>" },
+  { ch: "C3", chName: "Chương 3: Thu thập", q: "Phân biệt Throwaway Prototype và Evolutionary Prototype?", a: "<ul><li><strong>Throwaway Prototype:</strong> Dựng nhanh để làm rõ yêu cầu mơ hồ, sau khi chốt yêu cầu thì bỏ đi và lập trình lại từ đầu.</li><li><strong>Evolutionary Prototype:</strong> Xây dựng với chất lượng code chuẩn để cải tiến dần thành sản phẩm hoàn chỉnh.</li></ul>" },
+
+  // C4
+  { ch: "C4", chName: "Chương 4: Phân tích", q: "Khi nào dùng Context Diagram, State Machine Diagram và Sequence Diagram?", a: "<ul><li><strong>Context Diagram:</strong> Xác định ranh giới hệ thống và các tác nhân bên ngoài.</li><li><strong>State Machine Diagram:</strong> Mô tả vòng đời chuyển trạng thái của một đối tượng (Đơn hàng, Lớp học).</li><li><strong>Sequence Diagram:</strong> Mô tả trình tự trao đổi thông điệp theo thời gian giữa các thành phần.</li></ul>" },
+  { ch: "C4", chName: "Chương 4: Phân tích", q: "MoSCoW là viết tắt của gì và khi nào nên áp dụng?", a: "<strong>M</strong>ust have, <strong>S</strong>hould have, <strong>C</strong>ould have, <strong>W</strong>on't have. Phù hợp nhất khi cần chốt nhanh phạm vi cho một đợt phát hành có thời hạn cố định (Timeboxing / Sprint)." },
+  { ch: "C4", chName: "Chương 4: Phân tích", q: "Mô hình Kano phân loại yêu cầu thành 3 nhóm chính nào?", a: "<ul><li><strong>Basic (Hiển nhiên):</strong> Bắt buộc phải có; thiếu sẽ gây bất mãn lớn, nhưng có nhiều cũng không tăng hài lòng.</li><li><strong>Performance (Tuyến tính):</strong> Càng làm tốt mức độ hài lòng càng tăng.</li><li><strong>Delighter (Bất ngờ):</strong> Tính năng tạo sự thích thú vượt kỳ vọng, tạo lợi thế cạnh tranh.</li></ul>" },
+  { ch: "C4", chName: "Chương 4: Phân tích", q: "Quy trình đàm phán xung đột EasyWinWin gồm 4 bước nào?", a: "(1) Xác định điều kiện thắng (<strong>Win conditions</strong>) của từng bên → (2) Phát hiện xung đột (<strong>Issues</strong>) → (3) Đề xuất phương án thỏa hiệp (<strong>Options</strong>) → (4) Chốt thỏa thuận (<strong>Agreements</strong>)." },
+
+  // C5
+  { ch: "C5", chName: "Chương 5: Đặc tả", q: "Phân biệt ý nghĩa 4 từ khóa ISO 29148: shall, should, may, will?", a: "<ul><li><strong>shall:</strong> Bắt buộc phải thực hiện (dùng cho câu yêu cầu chính thức).</li><li><strong>should:</strong> Khuyến nghị nên có.</li><li><strong>may:</strong> Tùy chọn được phép.</li><li><strong>will:</strong> Mô tả sự kiện hoặc bối cảnh sẽ xảy ra trong tương lai (không dùng để ép buộc hệ thống).</li></ul>" },
+  { ch: "C5", chName: "Chương 5: Đặc tả", q: "Phân biệt quan hệ <<include>> và <<extend>> giữa các Use Case?", a: "<ul><li><strong>&lt;&lt;include&gt;&gt;:</strong> Use case cơ sở <em>bắt buộc</em> gọi lại use case con dùng chung mỗi khi thực thi.</li><li><strong>&lt;&lt;extend&gt;&gt;:</strong> Use case mở rộng chỉ chèn thêm hành vi tại một điểm mở rộng (extension point) khi thỏa mãn điều kiện tùy chọn.</li></ul>" },
+  { ch: "C5", chName: "Chương 5: Đặc tả", q: "6 tiêu chí INVEST của một User Story tốt là gì?", a: "<strong>I</strong>ndependent (Độc lập) • <strong>N</strong>egotiable (Thương lượng được) • <strong>V</strong>aluable (Có giá trị) • <strong>E</strong>stimable (Ước lượng được) • <strong>S</strong>mall (Đủ nhỏ trong 1 Sprint) • <strong>T</strong>estable (Kiểm thử được)." },
+  { ch: "C5", chName: "Chương 5: Đặc tả", q: "Cấu trúc chuẩn một tài liệu SRS theo ISO/IEC/IEEE 29148 gồm 4 phần chính nào?", a: "(1) <strong>Giới thiệu</strong> (Mục đích, phạm vi, định nghĩa) → (2) <strong>Mô tả tổng quan</strong> (Bối cảnh, chức năng chính, ràng buộc, giả định) → (3) <strong>Yêu cầu cụ thể</strong> (FR, giao diện ngoài, hiệu năng, thuộc tính chất lượng) → (4) <strong>Phụ lục</strong> (Mô hình, Từ điển dữ liệu, RTM)." },
+
+  // C6
+  { ch: "C6", chName: "Chương 6: Kiểm chứng", q: "Phân biệt Validation và Verification trong Requirements Engineering?", a: "<ul><li><strong>Validation:</strong> Kiểm chứng xem ta có đang xây <em>đúng thứ khách hàng thực sự cần</em> hay không (Building the right product).</li><li><strong>Verification:</strong> Kiểm tra xem sản phẩm có được xây <em>đúng theo quy cách đặc tả</em> hay không (Building the product right).</li></ul>" },
+  { ch: "C6", chName: "Chương 6: Kiểm chứng", q: "Trình bày 6 bước của quy trình kiểm chứng chính thức Fagan Inspection?", a: "(1) <strong>Planning</strong> (Lập kế hoạch, phân vai) → (2) <strong>Overview</strong> (Tổng quan) → (3) <strong>Preparation</strong> (Tự đọc chuẩn bị) → (4) <strong>Inspection Meeting</strong> (Họp tìm lỗi, không tranh luận cách sửa) → (5) <strong>Rework</strong> (Sửa lỗi) → (6) <strong>Follow-up</strong> (Xác nhận đóng lỗi)." },
+  { ch: "C6", chName: "Chương 6: Kiểm chứng", q: "Nêu ít nhất 6 tiêu chí chất lượng của một câu yêu cầu đơn lẻ theo ISO 29148?", a: "Necessary (Cần thiết), Implementation-independent (Độc lập cài đặt), Unambiguous (Đơn nghĩa), Complete (Đầy đủ), Singular (Một câu một ý), Feasible (Khả thi), Verifiable (Kiểm chứng được), Correct (Chính xác), Conforming (Đúng mẫu)." },
+
+  // C7
+  { ch: "C7", chName: "Chương 7: Quản lý", q: "Baseline (Đường cơ sở) là gì và quy trình thay đổi qua CCB diễn ra ra sao?", a: "<strong>Baseline</strong> là phiên bản yêu cầu đã duyệt chính thức làm mốc chuẩn.<br><strong>Quy trình:</strong> Change Request (CR) → Change Log → Impact Analysis (chi phí, tiến độ, kỹ thuật) → Hội đồng CCB phê duyệt/từ chối → Cập nhật Baseline mới." },
+  { ch: "C7", chName: "Chương 7: Quản lý", q: "Giải thích 4 chiều truy vết yêu cầu trong Ma trận truy vết (RTM)?", a: "<ul><li><strong>Backward-from:</strong> Yêu cầu → Nguồn gốc (quy chế, biên bản).</li><li><strong>Forward-from:</strong> Yêu cầu → Thiết kế, code, test case.</li><li><strong>Backward-to:</strong> Code/thiết kế → Yêu cầu (phát hiện <em>Gold plating</em>).</li><li><strong>Forward-to:</strong> Mục tiêu kinh doanh → Yêu cầu (tránh sót mục tiêu).</li></ul>" },
+  { ch: "C7", chName: "Chương 7: Quản lý", q: "Gold plating là gì và làm sao để phát hiện?", a: "<strong>Gold plating</strong> là hiện tượng lập trình viên tự ý làm thừa tính năng hoặc tối ưu quá mức không nằm trong yêu cầu đã duyệt. Phát hiện thông qua truy vết ngược <strong>Backward-to</strong> (từ code/thiết kế đối chiếu về yêu cầu)." },
+
+  // C8
+  { ch: "C8", chName: "Chương 8: RE Hiện đại", q: "Ngoài yêu cầu phần mềm thông thường, RE cho hệ thống AI/ML cần đặc tả thêm 4 nhóm gì?", a: "<ul><li><strong>Dữ liệu huấn luyện:</strong> Khối lượng, độ sạch, cân bằng nhãn chống thiên lệch (bias).</li><li><strong>Chỉ số hiệu năng mô hình:</strong> Ngưỡng Precision, Recall, F1-score theo bài toán.</li><li><strong>Khả năng giải thích (Explainability - XAI):</strong> Lý do dẫn đến dự đoán.</li><li><strong>Giám sát trôi dạt dữ liệu (Data/Concept Drift):</strong> Cảnh báo và huấn luyện lại mô hình.</li></ul>" },
+  { ch: "C8", chName: "Chương 8: RE Hiện đại", q: "Misuse Case là gì và vai trò của nó trong đặc tả an ninh?", a: "<strong>Misuse Case (Ca lạm dụng)</strong> mô hình hóa chuỗi hành động của kẻ tấn công (Misuser) nhằm khai thác lỗ hổng hệ thống (VD: tấn công vét cạn mật khẩu), từ đó dẫn xuất ra các yêu cầu phòng vệ đối ứng (Mitigation requirements)." }
+];
+
+// ==================== DATA: GLOSSARY ====================
+const glossaryData = [
+  { en: "Requirement", vi: "Yêu cầu: thuộc tính hệ thống phải có hoặc ràng buộc phải đáp ứng." },
+  { en: "Stakeholder", vi: "Bên liên quan: cá nhân hoặc tổ chức có lợi ích hoặc bị ảnh hưởng bởi hệ thống." },
+  { en: "Elicitation", vi: "Thu thập / Khai thác yêu cầu từ stakeholder, tài liệu, hệ thống cũ." },
+  { en: "Analysis", vi: "Phân tích yêu cầu: làm rõ, mô hình hóa, ưu tiên và giải quyết xung đột." },
+  { en: "Specification", vi: "Đặc tả yêu cầu: ghi chép thành tài liệu chuẩn hóa (SRS, Use Case, User Story)." },
+  { en: "Validation", vi: "Kiểm chứng tính đúng đắn: xây đúng thứ khách hàng thực sự cần." },
+  { en: "Verification", vi: "Kiểm tra tính tuân thủ: xây dựng đúng theo quy cách bản đặc tả." },
+  { en: "Functional / Non-functional", vi: "Yêu cầu chức năng (hệ thống làm gì) / Phi chức năng (hệ thống tốt đến đâu)." },
+  { en: "Constraint", vi: "Ràng buộc: giới hạn bắt buộc về công nghệ, pháp lý, ngân sách, thời hạn." },
+  { en: "ConOps", vi: "Concept of Operations: tài liệu mô tả khái niệm vận hành dưới góc nhìn tổ chức." },
+  { en: "SRS", vi: "Software Requirements Specification: tài liệu đặc tả yêu cầu phần mềm." },
+  { en: "Baseline", vi: "Đường cơ sở: phiên bản tập yêu cầu đã được phê duyệt chính thức làm mốc." },
+  { en: "Traceability / RTM", vi: "Khả năng truy vết / Ma trận truy vết yêu cầu 4 chiều." },
+  { en: "Prototype", vi: "Mẫu thử: bản phác thảo (Low-fi) hoặc bản tương tác (High-fi) để lấy phản hồi sớm." },
+  { en: "Use Case / Actor", vi: "Ca sử dụng / Tác nhân tương tác trực tiếp từ bên ngoài hệ thống." },
+  { en: "Precondition / Postcondition", vi: "Tiền điều kiện (trước khi chạy) / Hậu điều kiện (sau khi chạy thành công)." },
+  { en: "Acceptance Criteria", vi: "Tiêu chí chấp nhận: điều kiện kiểm thử để xác nhận hoàn thành (Given-When-Then)." },
+  { en: "Scope Creep", vi: "Hiện tượng phình phạm vi dự án một cách không kiểm soát." },
+  { en: "Gold Plating", vi: "Làm thừa tính năng không nằm trong danh sách yêu cầu đã phê duyệt." },
+  { en: "Tacit Knowledge", vi: "Tri thức ngầm: kinh nghiệm thực tế của người dùng khó diễn đạt thành lời." },
+  { en: "Triangulation", vi: "Đối chiếu chéo: dùng nhiều kỹ thuật thu thập khác nhau để kiểm chứng thông tin." },
+  { en: "Misuse Case", vi: "Ca lạm dụng: kịch bản tấn công/khai thác hệ thống để tìm yêu cầu bảo mật." },
+  { en: "CCB", vi: "Change Control Board: Hội đồng kiểm soát và phê duyệt thay đổi yêu cầu." },
+  { en: "Impact Analysis", vi: "Phân tích tác động về chi phí, tiến độ, kỹ thuật khi có đề xuất thay đổi." }
+];
+
+// ==================== TAB SWITCHING ====================
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.view-section').forEach(sec => sec.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.tab).classList.add('active');
+  });
+});
+
+// ==================== TREE RENDERING & INTERACTION ====================
+const treeRootEl = document.getElementById('tree-root');
+const detailContentEl = document.getElementById('detail-content');
+
+function buildTreeDOM(node, isRoot = false) {
+  const li = document.createElement('li');
+  li.dataset.title = node.title.toLowerCase();
+  li.dataset.detail = node.detail.toLowerCase();
+
+  const hasChildren = Array.isArray(node.children) && node.children.length > 0;
+  const nodeDiv = document.createElement('div');
+  nodeDiv.className = 'tree-node' + (isRoot ? ' root-node' : '');
+  nodeDiv.dataset.id = node.id;
+
+  const icon = document.createElement('span');
+  icon.className = 'toggle-icon';
+  icon.textContent = hasChildren ? '−' : '•';
+
+  const label = document.createElement('span');
+  label.textContent = node.title;
+
+  nodeDiv.appendChild(icon);
+  nodeDiv.appendChild(label);
+
+  if (node.tag && !isRoot) {
+    const badge = document.createElement('span');
+    badge.className = 'node-badge';
+    badge.textContent = node.tag;
+    nodeDiv.appendChild(badge);
+  }
+
+  nodeDiv.addEventListener('click', (e) => {
+    e.stopPropagation();
+    document.querySelectorAll('.tree-node').forEach(n => n.classList.remove('selected'));
+    nodeDiv.classList.add('selected');
+
+    detailContentEl.innerHTML = `
+      <span class="detail-tag">${node.tag || 'Kiến thức RE'}</span>
+      <h2>${node.title}</h2>
+      ${node.detail}
+    `;
+
+    if (hasChildren) {
+      li.classList.toggle('collapsed');
+      icon.textContent = li.classList.contains('collapsed') ? '+' : '−';
+    }
+  });
+
+  li.appendChild(nodeDiv);
+
+  if (hasChildren) {
+    const ul = document.createElement('ul');
+    node.children.forEach(child => {
+      ul.appendChild(buildTreeDOM(child, false));
+    });
+    li.appendChild(ul);
+  }
+
+  return li;
+}
+
+const topUl = document.createElement('ul');
+topUl.className = 'tree';
+topUl.appendChild(buildTreeDOM(treeData, true));
+treeRootEl.appendChild(topUl);
+
+document.getElementById('expand-all-btn').addEventListener('click', () => {
+  treeRootEl.querySelectorAll('li.collapsed').forEach(li => {
+    li.classList.remove('collapsed');
+    const ic = li.querySelector(':scope > .tree-node .toggle-icon');
+    if (ic && ic.textContent === '+') ic.textContent = '−';
+  });
+});
+
+document.getElementById('collapse-all-btn').addEventListener('click', () => {
+  treeRootEl.querySelectorAll('ul.tree ul li').forEach(li => {
+    if (li.querySelector('ul')) {
+      li.classList.add('collapsed');
+      const ic = li.querySelector(':scope > .tree-node .toggle-icon');
+      if (ic) ic.textContent = '+';
+    }
+  });
+});
+
+document.getElementById('tree-search').addEventListener('input', (e) => {
+  const q = e.target.value.trim().toLowerCase();
+  const allLis = treeRootEl.querySelectorAll('li');
+  if (!q) {
+    allLis.forEach(li => li.style.display = '');
+    return;
+  }
+  // Expand all first so matches are visible
+  allLis.forEach(li => {
+    li.classList.remove('collapsed');
+    const ic = li.querySelector(':scope > .tree-node .toggle-icon');
+    if (ic && ic.textContent === '+') ic.textContent = '−';
+  });
+
+  function filterNode(li) {
+    const matchSelf = li.dataset.title.includes(q) || li.dataset.detail.includes(q);
+    const childUl = li.querySelector(':scope > ul');
+    let matchChild = false;
+    if (childUl) {
+      Array.from(childUl.children).forEach(childLi => {
+        if (filterNode(childLi)) matchChild = true;
+      });
+    }
+    const visible = matchSelf || matchChild;
+    li.style.display = visible ? '' : 'none';
+    return visible;
+  }
+  filterNode(topUl.firstElementChild);
+});
+
+// ==================== FLASHCARD LOGIC ====================
+const STORAGE_KEY = 're_flashcards_mastered_v1';
+let masteredSet = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'));
+let activeDeck = flashcardsData.map((item, idx) => ({ ...item, id: idx }));
+let currentIndex = 0;
+
+const cardInner = document.getElementById('card-inner');
+const fcChapter = document.getElementById('fc-chapter');
+const fcChapterBack = document.getElementById('fc-chapter-back');
+const fcStatusBadge = document.getElementById('fc-status-badge');
+const fcFront = document.getElementById('fc-front');
+const fcBack = document.getElementById('fc-back');
+const cardCounter = document.getElementById('card-counter');
+const masteredCounter = document.getElementById('mastered-counter');
+const progressBar = document.getElementById('fc-progress-bar');
+
+function saveMastered() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify([...masteredSet]));
+  masteredCounter.textContent = `Đã thuộc: ${masteredSet.size} / ${flashcardsData.length}`;
+}
+
+function applyFilters() {
+  const chVal = document.getElementById('chapter-filter').value;
+  const modeVal = document.getElementById('mode-filter').value;
+
+  activeDeck = flashcardsData
+    .map((item, idx) => ({ ...item, id: idx }))
+    .filter(item => (chVal === 'ALL' || item.ch === chVal))
+    .filter(item => (modeVal === 'ALL' || !masteredSet.has(item.id)));
+
+  currentIndex = 0;
+  renderCard();
+}
+
+function renderCard() {
+  saveMastered();
+  cardInner.classList.remove('is-flipped');
+
+  if (activeDeck.length === 0) {
+    fcChapter.textContent = "Hoàn thành!";
+    fcChapterBack.textContent = "Hoàn thành!";
+    fcStatusBadge.textContent = "100%";
+    fcFront.textContent = "Bạn đã thuộc hết tất cả thẻ trong bộ lọc hiện tại!";
+    fcBack.innerHTML = "<p>Hãy chuyển sang chế độ <strong>Tất cả thẻ trong bộ lọc</strong> hoặc chọn chương khác để tiếp tục ôn luyện.</p>";
+    cardCounter.textContent = "Thẻ 0 / 0";
+    progressBar.style.width = "100%";
+    return;
+  }
+
+  if (currentIndex >= activeDeck.length) currentIndex = 0;
+  if (currentIndex < 0) currentIndex = activeDeck.length - 1;
+
+  const card = activeDeck[currentIndex];
+  const isMastered = masteredSet.has(card.id);
+
+  fcChapter.textContent = card.chName;
+  fcChapterBack.textContent = card.chName;
+  fcStatusBadge.textContent = isMastered ? "✓ Đã thuộc" : "Đang học";
+  fcStatusBadge.style.color = isMastered ? "var(--success)" : "var(--text-muted)";
+
+  fcFront.textContent = card.q;
+  fcBack.innerHTML = card.a;
+
+  cardCounter.textContent = `Thẻ ${currentIndex + 1} / ${activeDeck.length}`;
+  const pct = ((currentIndex + 1) / activeDeck.length) * 100;
+  progressBar.style.width = `${pct}%`;
+}
+
+document.getElementById('card-scene').addEventListener('click', () => {
+  cardInner.classList.toggle('is-flipped');
+});
+
+document.getElementById('flip-btn').addEventListener('click', () => {
+  cardInner.classList.toggle('is-flipped');
+});
+
+document.getElementById('next-btn').addEventListener('click', () => {
+  currentIndex++;
+  renderCard();
+});
+
+document.getElementById('prev-btn').addEventListener('click', () => {
+  currentIndex--;
+  renderCard();
+});
+
+document.getElementById('master-btn').addEventListener('click', () => {
+  if (activeDeck.length === 0) return;
+  const card = activeDeck[currentIndex];
+  masteredSet.add(card.id);
+  if (document.getElementById('mode-filter').value === 'UNMASTERED') {
+    applyFilters();
+  } else {
+    currentIndex++;
+    renderCard();
+  }
+});
+
+document.getElementById('unmaster-btn').addEventListener('click', () => {
+  if (activeDeck.length === 0) return;
+  const card = activeDeck[currentIndex];
+  masteredSet.delete(card.id);
+  currentIndex++;
+  renderCard();
+});
+
+document.getElementById('shuffle-btn').addEventListener('click', () => {
+  for (let i = activeDeck.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [activeDeck[i], activeDeck[j]] = [activeDeck[j], activeDeck[i]];
+  }
+  currentIndex = 0;
+  renderCard();
+});
+
+document.getElementById('reset-progress-btn').addEventListener('click', () => {
+  masteredSet.clear();
+  applyFilters();
+});
+
+document.getElementById('chapter-filter').addEventListener('change', applyFilters);
+document.getElementById('mode-filter').addEventListener('change', applyFilters);
+
+// Keyboard shortcuts when Flashcards tab is active
+document.addEventListener('keydown', (e) => {
+  if (!document.getElementById('flashcard-view').classList.contains('active')) return;
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+
+  if (e.code === 'Space') {
+    e.preventDefault();
+    cardInner.classList.toggle('is-flipped');
+  } else if (e.code === 'ArrowRight') {
+    currentIndex++;
+    renderCard();
+  } else if (e.code === 'ArrowLeft') {
+    currentIndex--;
+    renderCard();
+  } else if (e.code === 'Enter') {
+    e.preventDefault();
+    document.getElementById('master-btn').click();
+  }
+});
+
+// ==================== GLOSSARY RENDERING ====================
+const glossaryGrid = document.getElementById('glossary-grid');
+function renderGlossary(filter = '') {
+  const q = filter.trim().toLowerCase();
+  glossaryGrid.innerHTML = '';
+  glossaryData
+    .filter(item => item.en.toLowerCase().includes(q) || item.vi.toLowerCase().includes(q))
+    .forEach(item => {
+      const div = document.createElement('div');
+      div.className = 'term-card';
+      div.innerHTML = `<h3>${item.en}</h3><p>${item.vi}</p>`;
+      glossaryGrid.appendChild(div);
+    });
+}
+
+document.getElementById('glossary-search').addEventListener('input', (e) => {
+  renderGlossary(e.target.value);
+});
+
+// Initialize
+renderCard();
+renderGlossary();
+</script>
+</body>
+</html>
